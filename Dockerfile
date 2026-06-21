@@ -1,16 +1,19 @@
-FROM node:18-alpine
+# Use a standard slim image (Debian-based), NOT Alpine, to avoid package bugs
+FROM node:18-slim
 
-# Install git to grab the proxy script
+# Install git safely
 RUN apt-get update && apt-get install -y git && rm -rf /var/lib/apt/lists/*
 
-# Clone a Render-compatible Node.js MTProto implementation
+# Clone the MTProto repository
 WORKDIR /app
 RUN git clone https://github.com/MTProto/MTProtoProxy.git .
+
+# Install dependencies
 RUN npm install
 
-# Generate a fake TLS secret starting with 'ee' (required for HTTPS masking)
-# This default secret maps to google.com camouflage 
-ENV SECRET="ee00000000000000000000000000000000676f6f676c652e636f6d"
+# Fallback environment variables (Render Dashboard overrides these)
+ENV PORT=10000
+ENV SECRET="ee31fa6d0fbc8c1192e85a0c676f6f676c652e636f6d"
 
-# Force the proxy to run on the port Render assigns dynamically
-CMD node index.js --port $PORT --secret $SECRET
+# Use an explicit Node command to pass the arguments perfectly
+CMD ["node", "index.js", "--port", "$PORT", "--secret", "$SECRET"]
